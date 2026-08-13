@@ -14,9 +14,10 @@ class WishlistModel {
 
   static async findByUser(userId) {
     const query = `
-      SELECT w.id as wishlist_id, l.*
+      SELECT w.id as wishlist_id, l.*, u.name as seller_name, u.avatar_url as seller_avatar, u.created_at as seller_joined_date
       FROM wishlists w
       JOIN listings l ON w.listing_id = l.id
+      JOIN users u ON l.seller_id = u.id
       WHERE w.user_id = $1
       ORDER BY w.created_at DESC;
     `;

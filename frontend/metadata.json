@@ -1,0 +1,6 @@
+{
+  "name": "Campus Marketplace",
+  "description": "Buy, sell, exchange, and give away student items across campus.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -10,48 +10,55 @@ class ListingModel {
     `;
     const values = [title, description, price, category, condition, image_url, seller_id];
     const { rows } = await pool.query(query, values);
-    return rows[0];
+    
+    // Fetch the full record with seller info to return
+    return this.findById(rows[0].id);
   }
 
   static async findAll(filters) {
     const { search, category, minPrice, maxPrice, sort } = filters;
-    let query = 'SELECT * FROM listings WHERE 1=1';
+    let query = `
+      SELECT l.*, u.name as seller_name, u.avatar_url as seller_avatar, u.created_at as seller_joined_date
+      FROM listings l
+      JOIN users u ON l.seller_id = u.id
+      WHERE 1=1
+    `;
     const values = [];
     let paramIndex = 1;
 
     if (search) {
-      query += ` AND (title ILIKE $${paramIndex} OR description ILIKE $${paramIndex})`;
+      query += ` AND (l.title ILIKE $${paramIndex} OR l.description ILIKE $${paramIndex})`;
       values.push(`%${search}%`);
       paramIndex++;
     }
 
     if (category) {
-      query += ` AND category = $${paramIndex}`;
+      query += ` AND l.category = $${paramIndex}`;
       values.push(category);
       paramIndex++;
     }
 
     if (minPrice) {
-      query += ` AND price >= $${paramIndex}`;
+      query += ` AND l.price >= $${paramIndex}`;
       values.push(minPrice);
       paramIndex++;
     }
 
     if (maxPrice) {
-      query += ` AND price <= $${paramIndex}`;
+      query += ` AND l.price <= $${paramIndex}`;
       values.push(maxPrice);
       paramIndex++;
     }
 
     if (sort === 'price_asc') {
-      query += ' ORDER BY price ASC';
+      query += ' ORDER BY l.price ASC';
     } else if (sort === 'price_desc') {
-      query += ' ORDER BY price DESC';
+      query += ' ORDER BY l.price DESC';
     } else if (sort === 'oldest') {
-      query += ' ORDER BY created_at ASC';
+      query += ' ORDER BY l.created_at ASC';
     } else {
       // Default newest
-      query += ' ORDER BY created_at DESC';
+      query += ' ORDER BY l.created_at DESC';
     }
 
     const { rows } = await pool.query(query, values);
@@ -59,7 +66,12 @@ class ListingModel {
   }
 
   static async findById(id) {
-    const query = 'SELECT * FROM listings WHERE id = $1';
+    const query = `
+      SELECT l.*, u.name as seller_name, u.avatar_url as seller_avatar, u.created_at as seller_joined_date
+      FROM listings l
+      JOIN users u ON l.seller_id = u.id
+      WHERE l.id = $1
+    `;
     const { rows } = await pool.query(query, [id]);
     return rows[0];
   }
@@ -79,8 +91,8 @@ class ListingModel {
       RETURNING *;
     `;
     const values = [title, description, price, category, condition, image_url, id];
-    const { rows } = await pool.query(query, values);
-    return rows[0];
+    await pool.query(query, values);
+    return this.findById(id);
   }
 
   static async delete(id) {
